@@ -1,6 +1,4 @@
 {
-    "currentVersion": "0.2.0-alpha.1",
-    "latestVersion": "0.2.0-alpha.1",
-    "changeLogMessage": "Wentello Dock 0.2.0-alpha.1 - Autonomous server management.",
-    "canUpdate": false
+    "latestVersion": "0.2.0-alpha.2",
+    "changeLogMessage": "Wentello Dock 0.2.0-alpha.2\n\n- Optional automatic updates (Maintenance > Check for updates).\n- Update notices now come from the public Wentello-Dock-releases channel.\n- Update checks compare versions on each server, including prereleases."
 }
