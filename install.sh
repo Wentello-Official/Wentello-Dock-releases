@@ -16,14 +16,15 @@
 #   --use-existing-swarm    Allow reuse of an empty single-node Swarm.
 #   --allow-other-ubuntu    Permit Ubuntu releases other than 24.04 LTS.
 #   --allow-low-ram         Permit 1 GiB cloud VMs (>= 750 MiB RAM with >= 2 GiB swap).
+#   --no-swap               Do not create a swap file on servers under 4 GiB RAM.
 #   --version               Show installer version.
 #   -h, --help              Show usage information.
 # =============================================================================
 
 set -Eeuo pipefail
 
-INSTALLER_VERSION="0.2.0-alpha.3.3"
-DEFAULT_IMAGE="ghcr.io/wentello-official/wentellodock:0.2.0-alpha.3.3"
+INSTALLER_VERSION="0.2.0-alpha.3.4"
+DEFAULT_IMAGE="ghcr.io/wentello-official/wentellodock:0.2.0-alpha.3.4"
 BOOTSTRAP_CONTAINER="wentellodock-bootstrap"
 
 CHECK_ONLY=false
@@ -33,6 +34,9 @@ EXTERNAL_CHECK=true
 USE_EXISTING_SWARM=false
 ALLOW_OTHER_UBUNTU=false
 ALLOW_LOW_RAM=false
+CREATE_SWAP=true
+SWAP_FILE=/swapfile
+SWAP_PLANNED=false
 IMAGE="$DEFAULT_IMAGE"
 DOMAIN=""
 REGISTRY_USER=""
@@ -69,6 +73,7 @@ Options:
   --use-existing-swarm    Allow installing into an existing empty single-node Swarm.
   --allow-other-ubuntu    Allow execution on Ubuntu versions other than 24.04 LTS.
   --allow-low-ram         Allow 1 GiB cloud VMs (>= 750 MiB RAM with >= 2 GiB swap).
+  --no-swap               Do not create a 2 GiB swap file on servers under 4 GiB RAM.
   --version               Print installer version and exit.
   -h, --help              Show this help message.
 
@@ -92,6 +97,7 @@ parse_args() {
       --use-existing-swarm) USE_EXISTING_SWARM=true; shift ;;
       --allow-other-ubuntu) ALLOW_OTHER_UBUNTU=true; shift ;;
       --allow-low-ram) ALLOW_LOW_RAM=true; shift ;;
+      --no-swap) CREATE_SWAP=false; shift ;;
       --image)
         [[ $# -ge 2 ]] || { print_fail "Option --image requires an argument"; exit 1; }
         IMAGE="$2"; shift 2 ;;
@@ -117,6 +123,34 @@ parse_args() {
     print_fail "--yes requires explicit --accept-terms flag."
     exit 1
   fi
+}
+
+# Small servers without swap get a 2 GiB swap file, so builds and scans
+# survive short memory peaks instead of being killed.
+# Usage: needs_swap <ram_kb> <swap_kb> <free_disk_kb>
+needs_swap() {
+  [[ "$CREATE_SWAP" == true && "$1" -lt 4000000 && "$2" -eq 0 && "$3" -ge 7000000 && ! -e "$SWAP_FILE" ]]
+}
+
+create_swap() {
+  [[ "$SWAP_PLANNED" == true ]] || return 0
+  print_info "Creating a 2 GiB swap file at $SWAP_FILE..."
+  if dd if=/dev/zero of="$SWAP_FILE" bs=1M count=2048 status=none \
+    && chmod 600 "$SWAP_FILE" && mkswap "$SWAP_FILE" >/dev/null && swapon "$SWAP_FILE"; then
+    grep -qs "^$SWAP_FILE " /etc/fstab || printf '%s none swap sw 0 0\n' "$SWAP_FILE" >>/etc/fstab
+    # Use swap only under pressure, not for idle pages.
+    printf 'vm.swappiness=10\n' >/etc/sysctl.d/99-wentellodock-swap.conf
+    sysctl -q -w vm.swappiness=10 || true
+    print_ok "Swap enabled: 2 GiB at $SWAP_FILE."
+    return 0
+  fi
+  swapoff "$SWAP_FILE" 2>/dev/null || true
+  rm -f "$SWAP_FILE"
+  if [[ "$(grep MemTotal /proc/meminfo | awk '{print $2}')" -lt 1000000 ]]; then
+    print_fail "Could not create swap, and this server needs it (under 1 GiB RAM)."
+    exit 1
+  fi
+  print_warn "Could not create swap on this server. Builds may run out of memory."
 }
 
 # 2. Host Audit
@@ -149,6 +183,15 @@ check_system() {
   total_mem_kb="$(grep MemTotal /proc/meminfo | awk '{print $2}')"
   total_swap_kb="$(grep SwapTotal /proc/meminfo | awk '{print $2}')"
   total_swap_kb="${total_swap_kb:-0}"
+  local free_disk_kb
+  free_disk_kb="$(df -k / | awk 'NR==2 {print $4}')"
+  if needs_swap "$total_mem_kb" "$total_swap_kb" "$free_disk_kb"; then
+    SWAP_PLANNED=true
+    total_swap_kb=2097152
+    print_info "No swap found. The installer will create a 2 GiB swap file ($SWAP_FILE)."
+  elif [[ "$total_mem_kb" -lt 4000000 && "$total_swap_kb" -eq 0 ]]; then
+    print_warn "No swap on a server under 4 GiB RAM. Builds may run out of memory."
+  fi
   if [[ "$total_mem_kb" -lt 1000000 ]]; then
     if [[ "$ALLOW_LOW_RAM" == true && "$total_mem_kb" -ge 750000 && $((total_mem_kb + total_swap_kb)) -ge 2000000 ]]; then
       print_warn "Low physical RAM ($((total_mem_kb / 1024)) MiB) permitted via --allow-low-ram with $((total_swap_kb / 1024)) MiB swap."
@@ -164,8 +207,6 @@ check_system() {
   fi
 
   # Disk check
-  local free_disk_kb
-  free_disk_kb="$(df -k / | awk 'NR==2 {print $4}')"
   if [[ "$free_disk_kb" -lt 5000000 ]]; then
     print_fail "Insufficient disk space on /: Found $((free_disk_kb / 1024)) MiB (minimum 5000 MiB required)."
   else
@@ -265,6 +306,7 @@ main() {
   install -d -m 0755 /wentellodock/data
   install -d -m 0700 /var/lib/wentello-shield-agent
   install -d -m 0700 /var/lib/wentello-shield-agent/enroll
+  create_swap
 
   if [[ "$DOCKER_READY" == false ]]; then
     print_info "Installing Docker Engine from official repository..."

@@ -1,4 +1,4 @@
 {
-    "latestVersion": "0.2.0-alpha.3.3",
-    "changeLogMessage": "Wentello Dock 0.2.0-alpha.3.3\n\n- CI: the installer check no longer fails on the GitHub runner's own proxy on port 443."
+    "latestVersion": "0.2.0-alpha.3.4",
+    "changeLogMessage": "Wentello Dock 0.2.0-alpha.3.4\n\n- Protected builds now work on every server size: memory scales with the server (40% of RAM, 768 MiB to 4 GiB) and layers are kept on a per-build disk volume instead of RAM.\n- Clear message when a build runs out of memory.\n- Installer adds a 2 GiB swap file on servers under 4 GiB RAM with no swap (`--no-swap` to skip).\n- Netdata panel shows its memory cost."
 }
