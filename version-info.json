@@ -1,4 +1,4 @@
 {
-    "latestVersion": "0.2.0-alpha.3",
-    "changeLogMessage": "Wentello Dock 0.2.0-alpha.3\n\n- Reorganized dashboard navigation with a command palette and mobile menu.\n- Shield scans: more reliable scheduling and scanner database updates.\n- Admin recovery: forced default password change and a reset-admin-password command.\n- CI and release hardening."
+    "latestVersion": "0.2.0-alpha.3.1",
+    "changeLogMessage": "Wentello Dock 0.2.0-alpha.3.1\n\n- SQL Studio: browse every database, schema, table and view in a tree, with Data, Structure and SQL tabs.\n- SQL Studio safety: read-only for Admins, one statement per run, 1,000-row and 30-second limits, and a Stop button that cancels on the server.\n- Shield: each scanner agent shows its status and the real reason it cannot scan, with a Repair agent service button.\n- Installer: a UDP socket on port 443 no longer fails the preflight check."
 }

@@ -22,8 +22,8 @@
 
 set -Eeuo pipefail
 
-INSTALLER_VERSION="0.2.0-alpha.3"
-DEFAULT_IMAGE="ghcr.io/wentello-official/wentellodock:0.2.0-alpha.3"
+INSTALLER_VERSION="0.2.0-alpha.3.1"
+DEFAULT_IMAGE="ghcr.io/wentello-official/wentellodock:0.2.0-alpha.3.1"
 BOOTSTRAP_CONTAINER="wentellodock-bootstrap"
 
 CHECK_ONLY=false
@@ -186,9 +186,14 @@ check_ports() {
   local ports_to_check=(80 443 3000)
 
   if command -v ss >/dev/null 2>&1; then
+    local port listener owner
     for port in "${ports_to_check[@]}"; do
-      if ss -tuln | grep -q ":${port} "; then
-        print_fail "Port ${port}/tcp is already in use by another process."
+      # Only TCP listeners conflict: the ports are published over TCP, so a UDP
+      # socket on the same number (such as HTTP/3 on 443) is not a conflict.
+      listener="$(ss -tlnp "sport = :${port}" 2>/dev/null | tail -n +2 | head -n 1)"
+      if [[ -n "$listener" ]]; then
+        owner="$(grep -o 'users:.*' <<<"$listener" || true)"
+        print_fail "Port ${port}/tcp is already in use by another process${owner:+: ${owner}}."
       else
         print_ok "Port ${port}/tcp is available."
       fi
