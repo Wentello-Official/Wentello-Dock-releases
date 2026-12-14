@@ -1,4 +1,4 @@
 {
-    "latestVersion": "0.2.0-alpha.3.4",
-    "changeLogMessage": "Wentello Dock 0.2.0-alpha.3.4\n\n- Protected builds now work on every server size: memory scales with the server (40% of RAM, 768 MiB to 4 GiB) and layers are kept on a per-build disk volume instead of RAM.\n- Clear message when a build runs out of memory.\n- Installer adds a 2 GiB swap file on servers under 4 GiB RAM with no swap (`--no-swap` to skip).\n- Netdata panel shows its memory cost."
+    "latestVersion": "0.2.0-alpha.3.5",
+    "changeLogMessage": "Wentello Dock 0.2.0-alpha.3.5\n\n- Servers under 2 GB: Security stays off. Security Center shows \"Needs 2 GB RAM\", scans and signature updates pause, and protected deploys explain how to continue. Turning Security off always works.\n- Builds use at most 40% of server memory, so they no longer squeeze running apps on small servers."
 }
