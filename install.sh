@@ -22,8 +22,8 @@
 
 set -Eeuo pipefail
 
-INSTALLER_VERSION="0.2.0-alpha.3.2"
-DEFAULT_IMAGE="ghcr.io/wentello-official/wentellodock:0.2.0-alpha.3.2"
+INSTALLER_VERSION="0.2.0-alpha.3.3"
+DEFAULT_IMAGE="ghcr.io/wentello-official/wentellodock:0.2.0-alpha.3.3"
 BOOTSTRAP_CONTAINER="wentellodock-bootstrap"
 
 CHECK_ONLY=false

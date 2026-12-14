@@ -1,4 +1,4 @@
 {
-    "latestVersion": "0.2.0-alpha.3.2",
-    "changeLogMessage": "Wentello Dock 0.2.0-alpha.3.2\n\n- Lite security on small servers (under 2.5 GB): scans run without the virus scanner and still check leaked secrets and known security holes. Releases that pass are labeled Lite.\n- Security Center: simpler overview with On/Off and Lite status, shorter text.\n- Databases: fewer buttons on each connection (the rest is under More) and a shorter connection form."
+    "latestVersion": "0.2.0-alpha.3.3",
+    "changeLogMessage": "Wentello Dock 0.2.0-alpha.3.3\n\n- CI: the installer check no longer fails on the GitHub runner's own proxy on port 443."
 }
